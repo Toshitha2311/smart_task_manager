@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TaskFlow — Login</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <span class="logo-icon">⚡</span>
+        <h1>TaskFlow</h1>
+      </div>
+      <p class="auth-subtitle">Sign in to your workspace</p>
+
+      <div id="error-msg" class="alert alert-error hidden"></div>
+      <div id="success-msg" class="alert alert-success hidden"></div>
+
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="••••••••" autocomplete="current-password"/>
+      </div>
+
+      <button id="login-btn" class="btn btn-primary btn-full" onclick="handleLogin()">
+        <span id="btn-text">Sign In</span>
+        <span id="btn-loader" class="hidden">Signing in…</span>
+      </button>
+
+      <p class="auth-link">Don't have an account? <a href="/register">Create one</a></p>
+    </div>
+  </div>
+
+  <script>
+    async function handleLogin() {
+      const email    = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const errEl    = document.getElementById("error-msg");
+      const sucEl    = document.getElementById("success-msg");
+      const btnText  = document.getElementById("btn-text");
+      const btnLoad  = document.getElementById("btn-loader");
+
+      errEl.classList.add("hidden");
+      sucEl.classList.add("hidden");
+
+      if (!email || !password) {
+        errEl.textContent = "Please fill in all fields.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      btnText.classList.add("hidden");
+      btnLoad.classList.remove("hidden");
+
+      try {
+        const res  = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.error || "Login failed");
+
+        localStorage.setItem("access_token",  data.access_token);
+        localStorage.setItem("refresh_token", data.refresh_token);
+        localStorage.setItem("user",          JSON.stringify(data.user));
+
+        sucEl.textContent = "Login successful! Redirecting…";
+        sucEl.classList.remove("hidden");
+        setTimeout(() => (window.location.href = "/dashboard"), 800);
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
+      } finally {
+        btnText.classList.remove("hidden");
+        btnLoad.classList.add("hidden");
+      }
+    }
+
+    document.addEventListener("keydown", e => { if (e.key === "Enter") handleLogin(); });
+  </script>
+</body>
+</html>
